@@ -33,3 +33,5 @@ function tagSumLottery(communications, lotteryNumber) {
 }
 
 console.log(tagSumLottery(communications, lotteryNumber));
+
+// Time Complexity: O(n)
