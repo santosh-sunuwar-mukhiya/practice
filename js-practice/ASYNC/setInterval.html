@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Async/JS</title>
+</head>
+<body>
+<h1 id="head-one">Async/JS</h1>
+<button>Start</button>
+<button id="stop">Stop</button>
+<script>
+    const sayDate = function(str) {
+        // document.getElementById('head-one').innerText = 'Learning Async/Await';
+        console.log(str, Date.now());
+    };
+    // setInterval(sayDate, 2000, "Santosh Mukhiya");
+    const changeMe = setInterval(sayDate, 2000, "Santosh Mukhiya");
+    document.querySelector('#stop').addEventListener('click', function(e) {
+        clearInterval(changeMe);
+        console.log('Stopped Async/Await');
+    })
+</script>
+</body>
+</html>
