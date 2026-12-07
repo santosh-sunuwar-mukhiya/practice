@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Async/JS</title>
+</head>
+<body>
+<h1 id="head-one">Async/JS</h1>
+<button>Start</button>
+<button>Stop</button>
+<script>
+    const changeText = function() {
+            document.getElementById('head-one').innerText = 'Learning Async/Await';
+            console.log("Async/JS changed to Learning Async/Await");
+        };
+    setTimeout(changeText, 3000);
+</script>
+</body>
+</html>
