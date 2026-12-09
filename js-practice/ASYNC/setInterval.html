@@ -7,7 +7,7 @@
 </head>
 <body>
 <h1 id="head-one">Async/JS</h1>
-<button>Start</button>
+<button id="start">Start</button>
 <button id="stop">Stop</button>
 <script>
     const sayDate = function(str) {
@@ -16,6 +16,9 @@
     };
     // setInterval(sayDate, 2000, "Santosh Mukhiya");
     const changeMe = setInterval(sayDate, 2000, "Santosh Mukhiya");
+    document.querySelector('#start').addEventListener('click', function(){
+        changeMe('start');
+    })
     document.querySelector('#stop').addEventListener('click', function(e) {
         clearInterval(changeMe);
         console.log('Stopped Async/Await');
