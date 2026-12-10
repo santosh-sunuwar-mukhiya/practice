@@ -76,7 +76,7 @@ function toArray(head) {
 }
 
 // =====================================================================
-// TESTS (no library needed, just Node.js: run with `node linked-list-add-to-end.js`)
+// TESTS (no library needed, just BST.js: run with `node linked-list-add-to-end.js`)
 // =====================================================================
 function test(name, fn) {
     try {

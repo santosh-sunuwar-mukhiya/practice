@@ -6,7 +6,7 @@ A desktop-first React + TypeScript + Vite prototype of a small tea collection-ce
 
 ## Run locally
 
-Requires Node.js 20.19+ or 22.12+ and npm.
+Requires BST.js 20.19+ or 22.12+ and npm.
 
 ```bash
 npm install

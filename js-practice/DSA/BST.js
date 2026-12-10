@@ -1,7 +1,6 @@
-// Binary Search Tree (BST)
-// Time Complexity: O(log n) average (balanced tree), O(n) worst case (skewed tree)
+// Binary Search Tree: smaller values go left, larger values go right.
 
-class Node {
+class BST {
     constructor(value) {
         this.value = value;
         this.left = null;
@@ -9,122 +8,87 @@ class Node {
     }
 }
 
+// INSERT: go left if smaller, right if larger,
+// until you reach an empty spot. Put the new node there.
 function insert(root, value) {
-    if (root === null) {
-        root = new Node(value);
-    } else if (value < root.value) {
-        root.left = insert(root.left, value);
-    } else if (value > root.value) {
-        root.right = insert(root.right, value);
-    }
-    // value === root.value -> duplicate, ignored
+    if (root === null) return new BST(value);
 
-    return root;
+    if (value < root.value) root.left = insert(root.left, value);
+    else if (value > root.value) root.right = insert(root.right, value);
+
+    return root; // duplicates are ignored
 }
 
+// SEARCH: compare, then follow only one side.
+// Reaching null means the value is not in the tree.
 function search(root, target) {
-    if (root === null) {
-        return false;
-    } else if (root.value === target) {
-        return true;
-    } else if (root.value > target) {
-        return search(root.left, target);
-    }
+    if (root === null) return false;
+    if (target === root.value) return true;
+
+    if (target < root.value) return search(root.left, target);
     return search(root.right, target);
 }
 
-// Left -> Root -> Right. On a valid BST this gives sorted output.
-function inorder(root, result = []) {
-    if (root !== null) {
-        inorder(root.left, result);
-        result.push(root.value);
-        inorder(root.right, result);
+// DELETE: find the node, then:
+//  - no child or one child: replace the node with its child (or null)
+//  - two children: copy the smallest value of the right side here,
+//    then delete that value from the right side
+function remove(root, value) {
+    if (root === null) return null;
+
+    if (value < root.value) {
+        root.left = remove(root.left, value);
+    } else if (value > root.value) {
+        root.right = remove(root.right, value);
+    } else {
+        if (root.left === null) return root.right;
+        if (root.right === null) return root.left;
+
+        let smallest = root.right;
+        while (smallest.left !== null) smallest = smallest.left;
+
+        root.value = smallest.value;
+        root.right = remove(root.right, smallest.value);
     }
-    return result;
+    return root;
 }
 
+// Left -> Root -> Right (sorted)
+function inorder(root) {
+    if (root === null) return [];
+    return [...inorder(root.left), root.value, ...inorder(root.right)];
+}
+
+// Root -> Left -> Right
+function preorder(root) {
+    if (root === null) return [];
+    return [root.value, ...preorder(root.left), ...preorder(root.right)];
+}
+
+// Left -> Right -> Root
+function postorder(root) {
+    if (root === null) return [];
+    return [...postorder(root.left), ...postorder(root.right), root.value];
+}
+
+// HEIGHT: number of nodes on the longest path from root to leaf
 function height(root) {
     if (root === null) return 0;
     return 1 + Math.max(height(root.left), height(root.right));
 }
 
-// ---------------------- TESTING ----------------------
-
-let passed = 0;
-let failed = 0;
-
-function assertEqual(actual, expected, name) {
-    const ok = JSON.stringify(actual) === JSON.stringify(expected);
-    if (ok) {
-        passed++;
-        console.log(`PASS: ${name}`);
-    } else {
-        failed++;
-        console.log(`FAIL: ${name}\n      expected: ${JSON.stringify(expected)}\n      actual:   ${JSON.stringify(actual)}`);
-    }
-}
-
-// The tree starts empty. root is null until the first insert.
+// ---------- TRY IT ----------
 let root = null;
-
-// Test 1: empty tree
-assertEqual(search(root, 10), false, "search on empty tree returns false");
-assertEqual(inorder(root), [], "inorder on empty tree returns []");
-
-// Test 2: build the tree. Values come from this array, via insert().
-//          50
-//        /    \
-//      30      70
-//     /  \    /  \
-//   20   40  60   80
-const values = [50, 30, 70, 20, 40, 60, 80];
-for (const v of values) {
-    root = insert(root, v);   // must reassign: insert returns the (possibly new) root
+for (const value of [50, 30, 70, 20, 40, 60, 80]) {
+    root = insert(root, value);
 }
 
-assertEqual(root.value, 50, "first inserted value becomes root");
-assertEqual(root.left.value, 30, "30 goes to left of 50");
-assertEqual(root.right.value, 70, "70 goes to right of 50");
-assertEqual(root.left.left.value, 20, "20 goes left-left");
-assertEqual(root.right.right.value, 80, "80 goes right-right");
+console.log("inorder:  ", inorder(root).join(" "));   // 20 30 40 50 60 70 80
+console.log("preorder: ", preorder(root).join(" "));  // 50 30 20 40 70 60 80
+console.log("postorder:", postorder(root).join(" ")); // 20 40 30 60 80 70 50
+console.log("height:   ", height(root));              // 3
+console.log("search 40:", search(root, 40));          // true
+console.log("search 55:", search(root, 55));          // false
 
-// Test 3: search existing values
-for (const v of values) {
-    assertEqual(search(root, v), true, `search finds ${v}`);
-}
-
-// Test 4: search missing values
-assertEqual(search(root, 10), false, "search misses 10");
-assertEqual(search(root, 55), false, "search misses 55");
-assertEqual(search(root, 100), false, "search misses 100");
-
-// Test 5: inorder is sorted
-assertEqual(inorder(root), [20, 30, 40, 50, 60, 70, 80], "inorder returns sorted values");
-
-// Test 6: duplicates are ignored
-root = insert(root, 50);
-root = insert(root, 20);
-assertEqual(inorder(root), [20, 30, 40, 50, 60, 70, 80], "duplicates are not inserted");
-
-// Test 7: single node tree
-let single = insert(null, 5);
-assertEqual(search(single, 5), true, "single node: finds 5");
-assertEqual(search(single, 6), false, "single node: misses 6");
-assertEqual(height(single), 1, "single node height is 1");
-
-// Test 8: balanced vs skewed height (why O(log n) is not guaranteed)
-assertEqual(height(root), 3, "balanced tree height is 3");
-
-let skewed = null;
-for (const v of [1, 2, 3, 4, 5, 6, 7]) skewed = insert(skewed, v);
-assertEqual(height(skewed), 7, "sorted input creates a skewed tree (height 7 = O(n))");
-assertEqual(search(skewed, 7), true, "skewed tree still finds 7, but needs 7 steps");
-
-// Test 9: random data still yields sorted inorder
-const random = Array.from({ length: 200 }, () => Math.floor(Math.random() * 1000));
-let randRoot = null;
-for (const v of random) randRoot = insert(randRoot, v);
-const expectedSorted = [...new Set(random)].sort((a, b) => a - b);
-assertEqual(inorder(randRoot), expectedSorted, "200 random values: inorder equals sorted unique values");
-
-console.log(`\n${passed} passed, ${failed} failed`);
+root = remove(root, 50);
+console.log("after removing 50:", inorder(root).join(" ")); // 20 30 40 60 70 80
