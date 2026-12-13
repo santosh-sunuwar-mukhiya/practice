@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>Async/JS</title>
+    <title>Set Interval</title>
 </head>
 <body>
 <h1 id="head-one">Async/JS</h1>
@@ -14,14 +14,20 @@
         // document.getElementById('head-one').innerText = 'Learning Async/Await';
         console.log(str, Date.now());
     };
+
     // setInterval(sayDate, 2000, "Santosh Mukhiya");
-    const changeMe = setInterval(sayDate, 2000, "Santosh Mukhiya");
+    let intervalId = null;
+
     document.querySelector('#start').addEventListener('click', function(){
-        changeMe('start');
+        if (intervalId !== null) return;
+        intervalId = setInterval(sayDate, 2000, "Santosh Mukhiya");
+        console.log("Async Started!");
     })
     document.querySelector('#stop').addEventListener('click', function(e) {
-        clearInterval(changeMe);
-        console.log('Stopped Async/Await');
+        if (!intervalId === null) return;
+        clearInterval(intervalId);
+        intervalId = null;
+        console.log('Stopped SetInterval!');
     })
 </script>
 </body>
