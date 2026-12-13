@@ -1,0 +1,30 @@
+<!Doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+    content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <title>React</title>
+</head>
+<body>
+<button>Click Me!</button>
+<script>
+    class React{
+        constructor() {
+            this.library = 'React';
+            this.server = 'http://localhost:8080';
+
+            document.querySelector('button').addEventListener("click", this.handleClick.bind(this));
+        }
+        handleClick() {
+            console.log('Button is clicked!');
+            console.log(this);
+            console.log(this.library);
+            console.log(this.server);
+        }
+    }
+
+    const react = new React();
+</script>
+</body>
+</html>
