@@ -2,55 +2,132 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Closures & Lexical Scoping</title>
+    <title>Closures &amp; Lexical Scoping</title>
 </head>
 <body style="background-color: lightskyblue;">
+
 <button id="blue">Blue</button>
 <button id="green">Green</button>
-<script>
-    // function init() {
-    //     let name = "Mozilla"; // name is a local variable created by init
-    //     function displayName() {
-    //         // displayName() is the inner function, that forms a closure
-    //         console.log(name); // use variable declared in the parent function
-    //     }
-    //     displayName();
-    // }
-    // init();
+<p id="status" style="background: white; padding: 8px;">Click a button</p>
 
-    function name(){
-        const username = 'sam'
-        console.log(username)
-    }
-
-    name()
-
-
-</script>
+<input id="search" type="text" placeholder="Type to search...">
+<p id="result" style="background: white; padding: 8px;">Nothing searched yet</p>
 
 <script>
-    // document.getElementById('blue').onclick = function(){
-    //     document.body.style.backgroundColor = 'blue';
-    // }
-    //
-    // document.getElementById('green').onclick = function(){
-    //     document.body.style.backgroundColor = 'green';
-    // }
+    /*
+      DEFINITIONS
+      Scope            : the part of the code where a variable can be accessed.
+      Lexical scoping  : access is decided by WHERE a function is written,
+                         not where it is called from.
+      Scope chain      : JS looks in the current scope, then the parent, up to global.
+      Closure          : a function plus the outer variables it keeps access to,
+                         even after the outer function has returned.
+    */
 
-    function clickHandler(color){
+    // ---------- 1. Lexical scoping ----------
+    function init() {
+        const name = 'Mozilla';          // local to init()
 
-        function handleClick(){
-            console.log(color)
-            document.body.style.backgroundColor = `${color}`;
+        function displayName() {         // inner function
+            console.log(name);           // not found here, so JS looks in init()
         }
 
-        return handleClick;
+        displayName();
+    }
+    init();                              // Mozilla
+
+
+    // ---------- 2. Local (function) scope ----------
+    // No inner function keeps `username`, so this does not show off a closure.
+    function showUsername() {            // renamed: `name` clashes with window.name
+        const username = 'sam';          // exists only inside this function
+        console.log(username);
+    }
+    showUsername();                      // sam
+    // console.log(username);            // ReferenceError: username is not defined
+
+
+    // ---------- 3. Closure: the inner function outlives its parent ----------
+    // Without a closure you repeat the same code for every colour:
+    // document.getElementById('blue').onclick = function () {
+    //     document.body.style.backgroundColor = 'blue';
+    // };
+
+    // With a closure, one "factory" function builds all the handlers
+    let lastColor = null;   // shared by both buttons
+    let clicks = 0;
+
+    function clickHandler(color) {
+        return function handleClick() {
+            clicks = color === lastColor ? clicks + 1 : 1;
+            lastColor = color;
+
+            document.body.style.backgroundColor = color;
+            document.getElementById('status').textContent =
+                `${color} clicked ${clicks} time(s)`;
+        };
     }
 
-    document.getElementById('blue').onclick = clickHandler('blue');
-    document.getElementById('green').onclick = clickHandler('green');
+    // clickHandler('blue') runs NOW and returns handleClick, which runs on each click
+    document.getElementById('blue').addEventListener('click', clickHandler('blue'));
+    document.getElementById('green').addEventListener('click', clickHandler('green'));
+
+
+    // ---------- 4. Data privacy ----------
+    function createCounter() {
+        let count = 0;                   // cannot be touched directly from outside
+
+        return {
+            increment: () => ++count,
+            getCount: () => count
+        };
+    }
+
+    const counterA = createCounter();
+    const counterB = createCounter();
+    counterA.increment();
+    counterA.increment();
+    console.log(counterA.getCount());    // 2
+    console.log(counterB.getCount());    // 0  (separate closure)
+    console.log(counterA.count);         // undefined (private)
+
+
+    // ---------- 5. Closures remember VARIABLES, not snapshots of values ----------
+    let language = 'JavaScript';
+    const showLanguage = () => console.log(language);
+    language = 'TypeScript';
+    showLanguage();                      // TypeScript
+
+
+    // ---------- 6. Interview classic: var vs let in a loop ----------
+    for (var i = 0; i < 3; i++) {
+        setTimeout(() => console.log('var:', i), 0);   // 3 3 3: one shared `i`
+    }
+    for (let j = 0; j < 3; j++) {
+        setTimeout(() => console.log('let:', j), 0);   // 0 1 2: new `j` each iteration
+    }
+
+
+    // ---------- 7. Real world: debounce ----------
+    // Wait until the user stops typing before doing expensive work
+    function debounce(fn, delay) {
+        let timerId;                     // survives between keystrokes
+
+        return function (...args) {
+            clearTimeout(timerId);       // cancel the previous pending call
+            timerId = setTimeout(() => fn(...args), delay);
+        };
+    }
+
+    function search(text) {
+        // In a MERN app this would be a fetch() to your Express API
+        document.getElementById('result').textContent = `Searching for: ${text}`;
+    }
+
+    const debouncedSearch = debounce(search, 500);
+    document.getElementById('search')
+        .addEventListener('input', (e) => debouncedSearch(e.target.value));
 </script>
 </body>
 </html>

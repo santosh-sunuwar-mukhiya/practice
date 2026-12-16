@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Api request</title>
+    <style>
+        /* Colors live in variables so you change them in one place */
+        :root {
+            --bg: #212121;
+            --surface: #2d2d2d;
+            --border: #444;
+            --text: #f2f2f2;
+            --muted: #a8a8a8;
+            --accent: #4cc38a;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.25rem;
+            /* clamp(min, preferred, max): padding grows with screen, but stays between 1rem and 3rem */
+            padding: clamp(1rem, 5vw, 3rem);
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, sans-serif;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #111;
+            background: var(--accent);
+            border: 0;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        button:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+        #status { margin: 0; min-height: 1.5em; color: var(--muted); }
+
+        /* MOBILE FIRST: default layout is a vertical, centered card */
+        .card {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            text-align: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+        /* display:flex above would override the "hidden" attribute, so we restore it */
+        .card[hidden] { display: none; }
+
+        .card__avatar {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid var(--accent);
+        }
+
+        .card__name { margin: 0; font-size: 1.4rem; }
+        .card__login { margin: 0.25rem 0 0; color: var(--muted); }
+        .card__followers { margin: 0.75rem 0 0; font-size: 1.1rem; }
+        .card__followers strong { color: var(--accent); }
+
+        /* WIDER SCREENS: switch the card to a horizontal layout */
+        @media (min-width: 520px) {
+            .card {
+                max-width: 520px;
+                flex-direction: row;
+                text-align: left;
+                gap: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<h1>Api request</h1>
+
+<button id="load-btn" type="button">Load my GitHub profile</button>
+
+<!-- aria-live makes screen readers announce status changes -->
+<p id="status" aria-live="polite"></p>
+
+<!-- The card is empty and hidden until the data arrives -->
+<article class="card" id="card" hidden>
+    <img class="card__avatar" id="avatar" alt="">
+    <div>
+        <h2 class="card__name" id="name"></h2>
+        <p class="card__login" id="login"></p>
+        <p class="card__followers">Followers: <strong id="followers"></strong></p>
+    </div>
+</article>
+
+<script>
+    // ---------------------------------------------------------------
+    // XMLHttpRequest readyState values
+    // ---------------------------------------------------------------
+    // Value  State              Description
+    // 0      UNSENT             XHR object created. open() not called yet.
+    // 1      OPENED             open() has been called.
+    // 2      HEADERS_RECEIVED   send() was called, headers and status are available.
+    // 3      LOADING            Downloading. responseText holds partial data.
+    // 4      DONE               The operation is complete (success OR failure).
+
+    const url = 'https://api.github.com/users/santosh-sunuwar-mukhiya';
+
+    // Grab the elements once, at the top
+    const loadBtn = document.getElementById('load-btn');
+    const statusEl = document.getElementById('status');
+    const card = document.getElementById('card');
+    const avatarEl = document.getElementById('avatar');
+    const nameEl = document.getElementById('name');
+    const loginEl = document.getElementById('login');
+    const followersEl = document.getElementById('followers');
+
+    // Fill the card with data from the API and show it
+    function renderCard(data) {
+        avatarEl.src = data.avatar_url;           // the photo URL GitHub gives us
+        avatarEl.alt = `${data.login}'s avatar`;
+        nameEl.textContent = data.name || data.login;  // "name" can be null, so fall back to login
+        loginEl.textContent = `@${data.login}`;
+        followersEl.textContent = data.followers;
+        card.hidden = false;
+    }
+
+    // Runs every time the button is clicked
+    loadBtn.addEventListener('click', function () {
+        statusEl.textContent = 'Loading...';
+        loadBtn.disabled = true;  // stop double clicks firing two requests
+        card.hidden = true;
+
+        const xhr = new XMLHttpRequest();   // readyState is now 0 (UNSENT)
+
+        // WHY LOGS START AT 2 IN YOUR OLD CODE:
+        // readyState changes 0 -> 1 INSIDE xhr.open(). In your old code you
+        // attached onreadystatechange AFTER open(), so the change to 1 had
+        // already happened and nobody was listening.
+        // send() does NOT fire a state change for 1, so the first
+        // event the handler saw was 2.
+        // FIX: attach the handler BEFORE calling open(). Now you will see 1, 2, 3, 4.
+        xhr.onreadystatechange = function () {
+            console.log('readyState:', xhr.readyState);
+
+            // 4 = DONE. Done does not mean success, so we also check the HTTP status
+            if (xhr.readyState === 4) {
+                loadBtn.disabled = false;
+
+                if (xhr.status === 200) {
+                    const data = JSON.parse(xhr.responseText);  // responseText is a string, convert to object
+                    console.log(data);
+                    renderCard(data);
+                    statusEl.textContent = '';
+                } else {
+                    // 404 = user not found, 403 = GitHub rate limit (60 requests/hour without a token)
+                    statusEl.textContent = `Request failed (status ${xhr.status}). Try again later.`;
+                }
+            }
+        };
+
+        // Network-level failure (offline, DNS error). The browser never got an HTTP response.
+        xhr.onerror = function () {
+            loadBtn.disabled = false;
+            statusEl.textContent = 'Network error. Check your internet connection.';
+        };
+
+        xhr.open('GET', url);   // readyState becomes 1 (OPENED), nothing is sent yet
+        xhr.send();             // request goes out. States 2, 3, 4 follow asynchronously
+    });
+</script>
+</body>
+</html>
